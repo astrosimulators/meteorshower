@@ -168,7 +168,7 @@ Browser checks start an [isolated local server and Chrome profile](tools/browser
 
 For emission changes, run `node tools/calibrate-afterglows.mjs` to check the two duration anchors. Regenerate the [survey](docs/physics-audit.md#sampling-the-presets) separately. Both tools use the native sky model and require a C compiler. For observer changes, include a [matched screen comparison](docs/physics-audit.md#screen-contrast). Keep the offline detector independent of display opacity.
 
-[CI](.github/workflows/check.yml) checks the supplied build record and committed HTML stamps before rebuilding and running core. Both CI and [Pages](.github/workflows/pages.yml) require a clean tracked diff under `engine/` and `site/` after the rebuild. Chrome, physical-device acceptance, scientific input regeneration and performance measurements are separate checks.
+[CI](.github/workflows/check.yml) and [Pages](.github/workflows/pages.yml) verify the build record and committed HTML stamps, rebuild, run core and packaged browser checks, and require a clean tracked diff under `engine/` and `site/`. Both set `CHROME_SWIFTSHADER=1` for the isolated test browser so it can run WebGL 2 without a hardware GPU. To reproduce this locally, run `CHROME_SWIFTSHADER=1 python3 -B tools/check.py --browser release`. Use the default browser configuration for hardware checks. The full UI and WebGL suites, physical-device acceptance, scientific input regeneration and performance measurements are separate checks.
 
 ### Performance comparisons
 

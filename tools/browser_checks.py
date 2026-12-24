@@ -76,6 +76,9 @@ def run_checks(directory, browser, source_url):
                 '--disable-background-networking', '--disable-component-update',
                 '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
                 '--remote-debugging-port=0', f'--user-data-dir={temp}', 'about:blank']
+        if os.environ.get('CHROME_SWIFTSHADER') == '1':
+            # GPU-less runners still need a real WebGL 2 context for the packaged viewer.
+            args[1:1] = ['--use-gl=angle', '--use-angle=swiftshader']
         with subprocess.Popen(args, stderr=subprocess.DEVNULL) as process:
             thread.start()
             try:
