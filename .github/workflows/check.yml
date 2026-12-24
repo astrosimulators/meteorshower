@@ -17,6 +17,9 @@ jobs:
       - run: python3 tools/build_record.py
       - name: Check committed page stamps before the rebuild refreshes them
         run: python3 tools/package-site.py --stamp && git diff --exit-code -- site
-      - run: python3 tools/check.py --rebuild
+      - name: Rebuild and test the packaged viewer with software WebGL
+        env:
+          CHROME_SWIFTSHADER: '1'
+        run: python3 tools/check.py --rebuild --browser release
       - name: Verify rebuilt artifacts and stamps match the reviewed revision
         run: git diff --exit-code -- engine site
