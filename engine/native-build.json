@@ -1,0 +1,9 @@
+{
+  "inputs": "0c2e1311b285ec5947ccb59ac6c26fa2310ab6ff6b5a17d62c48dd87f1f33b24",
+  "outputs": {
+    "stellarium-web-engine.js": "53f9079243dbba7343e4997170deb2614490a8a9a64a93dde32d3435a183419f",
+    "stellarium-web-engine.wasm": "829c6f8c0d0b679499c3ec8319bc19a285430d784f976e84b110a04017b6cb89",
+    "meteor-flight.wasm": "41fbf2ca64bdea987b75a93f4c0871e27837221bbb557680ad5e28f754e02f9a",
+    "panorama.wasm": "8aaca418f7022eff3708f6bf169998877a60d74e7e5bf891747fbc32524c0fdc"
+  }
+}

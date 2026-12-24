@@ -1,0 +1,8 @@
+{
+  "name": "meteor-shower-simulator",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.27.2"
+  }
+}

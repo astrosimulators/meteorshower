@@ -1,0 +1,250 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* A dialog is in the browser's top layer. Measure its edges from the viewport,
+   including any bars around the sky, then reserve space for the keyboard. */
+:where(.stage > dialog) {
+  --panel-gutter: clamp(0.5rem, 1.6vmin, 1rem);
+  --dialog-max-height: 38rem;
+  --dialog-top-gutter: max(calc(max(0px, var(--frame-block-gap)) + var(--panel-gutter)), var(--safe-top));
+  --dialog-bottom-gutter: max(calc(max(0px, var(--frame-block-gap)) + var(--panel-gutter)), var(--safe-bottom));
+  --dialog-side-gutter: calc(max(0px, var(--frame-inline-gap)) + var(--panel-gutter));
+  --dialog-top: max(var(--dialog-top-gutter), var(--dialog-viewport-top, 0px));
+  --dialog-bottom: max(var(--dialog-bottom-gutter), var(--dialog-viewport-bottom, 0px));
+  --dialog-available-height: max(0px,
+    var(--dialog-viewport-height, 100dvh) - var(--dialog-top) - var(--dialog-bottom));
+
+  --dialog-inset: clamp(0.875rem, 0.6rem + 1.45vmin, 1.5rem);
+  --dialog-target: clamp(2.25rem, 2rem + 1.35vmin, 2.75rem);
+  --dialog-icon-target: max(2.75rem, var(--control-size));
+  --dialog-action-padding: clamp(0.55rem, 0.35rem + 0.9vmin, 0.85rem);
+  --dialog-line-gap: clamp(0.1875rem, 0.1rem + 0.45vmin, 0.3125rem);
+  /* Reserve room for controls at the current type scale. Share the remaining
+     height between sections, with half that spacing between related rows. */
+  --dialog-space: clamp(var(--space-sm), (var(--dialog-available-height) - 27 * var(--text-body)) / 10, 1.125rem);
+  --dialog-gap: calc(var(--dialog-space) / 2);
+  --dialog-row: calc(var(--control-size) + var(--dialog-gap));
+  --dialog-bar-padding: clamp(0.34375rem, var(--frame-height) * 0.02 - 0.34375rem, 0.75rem);
+
+  position: fixed; margin: 0; padding: 0; overflow: hidden; max-width: none;
+  /* Use the same line box when the system switches between Latin and CJK fonts. */
+  line-height: 1.3;
+  width: var(--dialog-width);
+  max-height: min(var(--dialog-max-height), var(--dialog-available-height));
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: 0 var(--space-md) 1.5rem #0005;
+}
+.stage > dialog[open] { display: flex; flex-direction: column; }
+.stage > dialog[data-rotation-occluded] { visibility: hidden; }
+.stage:has(dialog[open]) > :is(.stage-header, .stage-bottom, .sky-badges, #radiant-marker) { opacity: 0; }
+
+/* Align the toolbar menus and shower picker with the controls that open them. */
+.toolbar-popup, .shower-menu {
+  --dialog-side-gutter: calc(var(--frame-inline-gap) + var(--edge-inset));
+  --dialog-bottom-gutter: calc(var(--frame-block-gap) + var(--bottom-inset));
+}
+.toolbar-popup {
+  --compact-popup: clamp(18.5rem, 88vw, 22rem);
+  --wide-popup: clamp(31rem, 79vw, 34rem);
+  --dialog-max-width: var(--compact-popup);
+  --dialog-top-gutter: calc(var(--frame-block-gap) + var(--top-inset));
+  --popup-left: max(var(--dialog-side-gutter), var(--safe-left));
+  --popup-right: max(var(--dialog-side-gutter), var(--safe-right));
+  --dialog-width: min(var(--dialog-max-width), 100vw - var(--popup-right) - var(--popup-left));
+  inset: var(--dialog-top) var(--popup-right) auto auto;
+}
+.toolbar-popup::backdrop { background: transparent; }
+
+/* Center sheets explicitly so rotation does not depend on top-layer auto margins. */
+.dialog {
+  --dialog-max-width: 27rem;
+  --dialog-inline-gutter: max(var(--dialog-side-gutter), var(--safe-left), var(--safe-right));
+  --dialog-width: min(var(--dialog-max-width), 100vw - 2 * var(--dialog-inline-gutter));
+  inset: auto auto var(--dialog-bottom) calc((100vw - var(--dialog-width)) / 2);
+}
+.dialog::backdrop { background: #08080a29; }
+.shower-menu {
+  --dialog-max-width: clamp(27.5rem, 67vw, 36rem);
+  --dialog-max-height: clamp(29rem, 75dvh, 34rem);
+}
+.planning-sheet { --dialog-max-width: clamp(26.5rem, 52vw, 31rem); }
+
+/* Use the width of a compact landscape viewport for two columns. Keep
+   the keyboard policy separate so taller phones can still use text fields. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .sky-settings, .shower-editor { container: compact-dialog / inline-size; }
+  .sky-settings {
+    --dialog-max-width: var(--wide-popup);
+    --dialog-space: clamp(var(--space-sm), (var(--dialog-available-height) - 13rem) / 8, 1.125rem);
+  }
+  .dialog.shower-editor { --dialog-max-width: clamp(36rem, 88vw, 46rem); }
+  .stage .dialog.planning-sheet {
+    --dialog-max-width: clamp(36rem, 96vw, 46rem);
+    height: var(--dialog-available-height);
+  }
+}
+
+/* Short phones share one layout mode with the input/rotation controller. */
+.stage[data-short-landscape] .shower-editor { --dialog-max-width: clamp(36rem, 96vw, 46rem); }
+.stage[data-short-landscape] > dialog {
+  --dialog-target: clamp(2rem, 12dvh, 2.75rem);
+  --dialog-bar-padding: clamp(0.25rem, 3dvh - 0.1875rem, 0.75rem);
+}
+
+/* Leave room for the focused field and the dismissal target above the keyboard. */
+.stage[data-keyboard-open] .dialog-header .dialog-caption { display: none; }
+.stage[data-keyboard-open] .dialog-header { padding-block: var(--space-xs); }
+
+/* Alternate labels and messages share a cell. Keep the inactive content
+   in layout, out of hit testing and out of the accessibility tree. */
+.dialog-stack { display: grid; }
+.dialog-stack > * { grid-area: 1 / 1; }
+dialog [inert] { visibility: hidden; }
+
+/* Shared controls */
+dialog input:where([type=search], [type=number], [type=url]) {
+  width: 100%; min-width: 0; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: var(--radius-control); font-size: var(--text-input);
+}
+.stage > dialog .action-button {
+  min-height: var(--dialog-target); padding-inline: var(--dialog-action-padding);
+}
+/* The inset face alone gets the highlight. Keep all four corners of the
+   enclosing button available for taps. */
+.stage > dialog :is(.dialog-header .icon-button, .action-button:is(.action-button-subtle, .action-button-primary):not(.share-choice)) {
+  position: relative; isolation: isolate; border-radius: 0; background: transparent; outline: none;
+  &::before {
+    content: ''; position: absolute; z-index: -1; inset: var(--space-xs) var(--face-inset, 0px);
+    background: var(--action-fill, var(--action-rest, transparent));
+    border-radius: var(--radius-control); pointer-events: none;
+    outline: var(--action-ring, none); outline-offset: -2px;
+  }
+  &.action-button {
+    border-color: transparent;
+    &::before { border: 1px solid var(--line); }
+  }
+}
+
+/* Shared headers, footers and scroll areas */
+.dialog-header, .dialog-footer {
+  display: flex; flex: none; align-items: center; gap: var(--space-sm) var(--space-md);
+  padding: var(--dialog-bar-padding) var(--dialog-inset);
+}
+.dialog-header {
+  position: relative;
+  justify-content: space-between; padding-block-start: calc(var(--dialog-bar-padding) + 0.125rem);
+  border-block-end: 1px solid var(--line);
+}
+/* Leave title geometry and accessible names intact while a message is
+   visible. The header buttons stay reachable, including Back in Help. */
+.dialog-header:has(> .event-note) > :is(h2, .dialog-heading) { opacity: 0; }
+.dialog-header > .event-note, :is(dialog, #radiant-picker) > .event-note {
+  position: absolute; z-index: 3; pointer-events: none;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-size: var(--text-caption); width: max-content;
+  max-width: calc(100% - 2 * var(--space-sm)); text-wrap: balance;
+}
+.dialog-header > .event-note {
+  max-width: calc(100% - 2 * var(--dialog-inset)); padding: 0; background: transparent;
+}
+.dialog-header:has(.dialog-close) > .event-note {
+  max-width: calc(100% - 2 * var(--dialog-icon-target) - 2 * var(--space-sm));
+}
+.dialog-footer { flex-wrap: wrap; margin: 0; border-block-start: 1px solid var(--line); }
+.dialog-footer > :last-child { margin-inline-start: auto; }
+/* Framed controls align by their edges. Plain actions align by their text,
+   with the rest of the touch target extending into the panel padding. */
+.dialog-footer > .action-button:not(.action-button-subtle, .action-button-primary) {
+  border: 0; margin-inline: calc(-1 * var(--dialog-action-padding));
+}
+/* Live editors group both choices on the thumb side of the sheet. */
+.edit-actions { flex-wrap: nowrap; justify-content: end; gap: var(--space-md); }
+.stage > dialog .edit-actions > .action-button {
+  min-height: 44px; min-width: 5rem; margin-inline: 0;
+}
+/* Budget for the leading action even when hidden. The confirmation pair
+   keeps its position as a preview gains or loses its last override. */
+.stage > dialog .edit-actions:has(.edit-leading) {
+  container-type: inline-size; column-gap: min(var(--space-md), 4%);
+  > .action-button {
+    --dialog-action-padding: min(var(--space-sm), 2.5cqi);
+    min-width: min(5rem, 32%); max-width: 35%; font-size: min(var(--text-label), 7cqi);
+  }
+  > .action-button:not(.edit-leading) { flex-shrink: 0; }
+  > .edit-leading {
+    min-width: 44px; margin-inline: calc(-1 * var(--dialog-action-padding)) auto;
+    text-align: start;
+  }
+}
+.edit-actions .edit-cancel { color: var(--muted); }
+.edit-actions .edit-done { width: 5.5rem; }
+.dialog-footer .action-button-primary:disabled {
+  --action-rest: var(--field);
+  opacity: 1; color: var(--muted);
+}
+.dialog-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dialog-line-gap); min-width: 0; }
+/* Use the extra width for context when vertical space is scarce. */
+.stage[data-short-landscape] dialog:has(.edit-actions) .dialog-heading {
+  display: flex; align-items: baseline; gap: var(--dialog-inset);
+  h2 { flex: none; }
+  .dialog-meta { min-width: 0; }
+}
+.dialog-header h2 {
+  min-width: 0; margin: 0; font-size: var(--text-heading); line-height: 1.2;
+  font-weight: 640; letter-spacing: -.015em; text-wrap: balance;
+}
+/* Keep the full square tappable, including its corners. The target extends
+   into the header padding, while the icon and hover surface stay inset. */
+.dialog-header .icon-button {
+  --icon-overhang: min(var(--dialog-inset) - var(--space-xs), (var(--dialog-icon-target) - var(--icon-size)) / 2);
+  --face-inset: var(--space-xs);
+  flex: none; width: var(--dialog-icon-target); height: var(--dialog-icon-target);
+  margin-block: min(0rem, (var(--dialog-target) - var(--dialog-icon-target)) / 2);
+}
+.dialog-header .dialog-close { margin-inline: auto calc(-1 * var(--icon-overhang)); }
+.dialog-header .dialog-back { margin-inline-start: calc(-1 * var(--icon-overhang)); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); max-width: 100%; }
+.dialog-caption {
+  margin: 0; font-size: var(--text-caption); line-height: 1.35; overflow-wrap: anywhere;
+}
+.dialog-caption { color: var(--muted); text-wrap: pretty; }
+.dialog-meta {
+  display: flex; align-items: center; gap: .5em; white-space: nowrap; overflow: clip;
+}
+/* Let the time sheet's two captions share the line at enlarged sizes. */
+.night-sheet .dialog-header { container: time-heading / inline-size; }
+.night-sheet .dialog-heading { flex: 1; }
+#night-site { font-size: min(var(--text-caption), 6cqi); }
+.dialog-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dialog-meta > span:first-child:not(:only-child) { flex-shrink: 0; max-width: 75%; }
+.dialog-meta > span + span:not(.shower-modified)::before {
+  content: '·'; margin-inline-end: .5em;
+}
+.dialog-caption:empty:not([role="status"], output) { display: none; }
+.dialog-caption[role="status"]:empty:not(.dialog-feedback) { position: absolute; }
+.dialog-feedback { min-block-size: 1lh; }
+.dialog-scroll {
+  min-height: 0; overflow: auto; padding: var(--dialog-space) var(--dialog-inset);
+  scrollbar-width: thin; scrollbar-color: #a09d957a transparent;
+}
+/* Extend the target into the panel inset. Text, icons and dividers stay
+   on the same content edges whether or not the row is highlighted. */
+.dialog-option {
+  --row-padding: var(--space-sm);
+  display: flex; align-items: center; gap: var(--space-md);
+  width: calc(100% + 2 * var(--row-padding)); margin-inline: calc(-1 * var(--row-padding));
+  padding-inline: var(--row-padding); border: 0; border-radius: var(--radius-control);
+  color: var(--ink); text-align: start;
+}
+
+/* Performance report */
+.diagnostics-sheet { --dialog-max-width: clamp(25rem, 57vw, 33rem); }
+.diagnostics-sheet .dialog-scroll {
+  display: flex; flex-direction: column; gap: var(--dialog-gap); padding-bottom: var(--dialog-gap);
+}
+.diagnostics-sheet .dialog-actions .action-button { padding-inline: var(--space-sm); }
+#meteor-diagnostics-report {
+  display: block; width: 100%; height: min(55dvh, 26rem); min-height: 0; resize: none;
+  border: 1px solid var(--line); border-radius: 0.4375rem; padding: 0.5rem; margin: 0;
+  background: var(--field); color: var(--ink); font: var(--text-input)/1.45 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}

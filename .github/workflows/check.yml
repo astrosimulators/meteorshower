@@ -1,0 +1,22 @@
+name: Check
+on: [pull_request, push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: emscripten-core/setup-emsdk@v15
+        with:
+          version: 4.0.22
+      - run: npm ci
+      - run: python3 tools/build_record.py
+      - name: Check committed page stamps before the rebuild refreshes them
+        run: python3 tools/package-site.py --stamp && git diff --exit-code -- site
+      - run: python3 tools/check.py --rebuild
+      - name: Verify rebuilt artifacts and stamps match the reviewed revision
+        run: git diff --exit-code -- engine site

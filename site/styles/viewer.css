@@ -1,0 +1,202 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Sky viewer and safe areas */
+.stage {
+  /* CSS-pixel minimums are the viewer's viewport contract. */
+  position: relative; isolation: isolate; overflow: hidden;
+  flex: none; width: var(--frame-width);
+  height: var(--frame-height); background: #070910;
+  /* The minimum canvas may extend beyond the screen. Position controls
+     relative to its visible edges, even on a small phone in landscape. */
+  --edge-inset: calc(clamp(0.5rem, 2.75vw, 1.25rem) - min(0px, var(--frame-inline-gap)));
+  --vertical-inset: calc(var(--space-lg) - min(0px, var(--frame-block-gap)));
+  --left-inset: max(var(--edge-inset), calc(var(--safe-left) - var(--frame-inline-gap)));
+  --safe-end: max(0rem, var(--safe-right) - var(--frame-inline-gap));
+  --right-inset: max(var(--edge-inset), var(--safe-end));
+  --top-inset: max(var(--vertical-inset), calc(var(--safe-top) - var(--frame-block-gap)));
+  --bottom-inset: max(var(--vertical-inset), calc(var(--safe-bottom) - var(--frame-block-gap)));
+  --sky-badge-top: clamp(var(--top-inset), calc(var(--frame-height) * .56),
+    calc(var(--frame-height) - var(--bottom-inset) - 2 * var(--control-size) - var(--space-sm)));
+}
+@media (orientation: landscape) {
+  .viewer-page body { --min-frame-width: 600px; --min-frame-height: 300px; }
+}
+.viewer-page body {
+  --frame-width: clamp(var(--min-frame-width, 300px), 100vw, max(200dvh, 600px));
+  --frame-height: clamp(var(--min-frame-height, 550px), 100dvh, max(200vw, 600px));
+  --frame-inline-gap: calc((100vw - var(--frame-width)) / 2);
+  --frame-block-gap: calc((100dvh - var(--frame-height)) / 2);
+  display: flex; align-items: center; justify-content: center;
+  height: 100dvh; background: #000;
+}
+.stage > canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+#stel-canvas { cursor: grab; }
+#stel-canvas:has(+ :where(#radiant-marker) [data-hover]) { cursor: pointer; }
+#stel-canvas:active { cursor: grabbing; }
+/* The marker geometry follows the sky renderer's CSS-pixel coordinates. */
+#radiant-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  font: var(--text-small) system-ui, sans-serif;
+  color: #e9e6df;
+  opacity: 0.5;
+  will-change: transform;
+}
+#radiant-marker::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0; transform: translate(-50%, -50%);
+  width: 1.25em; aspect-ratio: 1;
+  border: 1px solid #dedbd2;
+  border-radius: 50%;
+}
+#radiant-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex; align-items: center; gap: var(--space-xs);
+  width: max-content;
+  max-width: calc(var(--frame-width) - var(--left-inset) - var(--right-inset));
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 0.4em #080809;
+}
+#edit-radiant {
+  --icon-size: 1.2em; outline-offset: 1px;
+  flex: none; min-height: 0; border-radius: var(--space-xs); color: var(--accent);
+  filter: drop-shadow(0 0 0.2em #080809);
+}
+
+.stage-header {
+  --brand-size: min(9vw, clamp(1.625rem, 1.4rem + 1.2vmin, 2.25rem));
+  --brand-gap: min(2.75vw, var(--space-md));
+  --title-indent: calc(var(--brand-size) + var(--brand-gap));
+  position: absolute; inset: 0 0 auto;
+  padding: var(--top-inset) var(--right-inset) 0 var(--left-inset);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: var(--space-2xs) min(2vw, var(--space-sm));
+  container-type: inline-size;
+  pointer-events: none;
+}
+.identity {
+  display: flex; align-items: center; gap: var(--brand-gap);
+  justify-self: start; min-width: 0; max-width: 100%;
+}
+.brand-mark { flex: none; width: var(--brand-size); height: var(--brand-size); }
+@container (width < 22rem) {
+  .identity .wordmark:lang(en) { width: 6.88em; aspect-ratio: 6877 / 1875; }
+  .identity .wordmark:lang(en) > [data-wordmark="en"] { display: none; }
+  .identity .wordmark:lang(en) > [data-wordmark="en-compact"] { display: block; }
+}
+.icon-strip {
+  /* Scale each target with the usable header width, including safe-area insets. */
+  --control-size: min(16cqi, 18dvh, clamp(2.25rem, 0.625rem + 9.25cqi, 3rem));
+  grid-column: 2; grid-row: 1;
+  display: flex; gap: clamp(0rem, 2cqi - 0.36rem, 0.5rem); pointer-events: auto;
+}
+.sky-meta {
+  grid-column: 1 / -1; grid-row: 2; justify-self: start; min-width: 0; margin: 0;
+  margin-inline-start: var(--title-indent); color: var(--muted); font-size: var(--text-caption);
+}
+#sky-status { overflow-wrap: anywhere; color: var(--ink); font-weight: 500; }
+#sky-clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sky-meta, #sky-clock {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) 1em;
+  overflow: clip;
+}
+/* Each separator sits in the gap after its field. When the next field
+   wraps, the previous one fills the line and its separator is clipped. */
+#sky-status, #sky-clock-date { position: relative; flex-grow: 1; }
+#sky-status::after, #sky-clock-date::after {
+  content: '·'; position: absolute; inset-inline-start: 100%; width: 1em; text-align: center;
+  color: var(--muted); font-weight: 400;
+}
+@media (orientation: portrait) {
+  .sky-meta {
+    flex-flow: column; align-items: flex-start;
+    margin-block-start: var(--space-2xs);
+  }
+  #sky-status::after { content: none; }
+}
+.icon-button {
+  --icon-size: min(0.7 * var(--control-size), clamp(1.1875rem, 1.1rem + 0.5vmin, 1.4375rem));
+  display: grid; place-items: center; padding: 0; border: 0;
+  color: var(--muted);
+}
+/* Preserve the transparent header over twilight without dimming the sky. */
+.stage-header :is(.identity, .icon-button svg) {
+  filter: drop-shadow(0 0 0.075rem #000) drop-shadow(0 0.0625rem 0.125rem #000b);
+}
+.stage-header .sky-meta { text-shadow: 0 0 0.1em #000, 0 0.0625em 0.2em #000; }
+.icon-button--toolbar { width: var(--control-size); border-radius: var(--radius-control); }
+/* A translucent base keeps these controls legible against the day sky. */
+.sky-badge, #hide-controls {
+  --action-rest: var(--quiet);
+  --action-hover: #292829c9;
+  --action-active: #403e3fd9;
+}
+.icon-button svg { width: var(--icon-size); height: var(--icon-size); }
+.stage:is(.is-sky-only, .is-placing) > :is(.stage-header, .stage-bottom, .sky-badges) { display: none; }
+#sky-only-hint, #show-controls {
+  position: absolute; bottom: var(--bottom-inset); left: 50%; transform: translateX(-50%);
+}
+#sky-only-hint {
+  pointer-events: none; width: max-content; margin: 0;
+  max-width: calc(100% - 2 * max(var(--left-inset), var(--right-inset)));
+  padding: var(--space-sm) var(--space-lg); border-radius: var(--radius-panel);
+  background: var(--quiet); color: var(--ink); font-size: var(--text-caption);
+  line-height: 1.4; text-align: center; text-wrap: balance;
+  animation: hide-sky-hint 200ms ease-out 2.5s forwards;
+}
+@keyframes hide-sky-hint { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #sky-only-hint { animation-duration: 0s; }
+}
+/* Keep the return action reachable by Tab without covering the panorama. */
+#show-controls:not(:focus-visible) { clip-path: inset(50%); pointer-events: none; }
+
+/* The tab reaches the sky edge. Only its contents avoid the cutout. */
+.sky-badges {
+  position: absolute; inset: var(--sky-badge-top) 0 auto auto;
+  display: grid; justify-items: end; gap: var(--space-xs);
+  pointer-events: none;
+}
+.sky-badges:not(:has(.sky-badge:not([hidden]))), .stage.is-unavailable .sky-badges { display: none; }
+.sky-badge {
+  display: flex; align-items: center; justify-content: center;
+  width: calc(var(--control-size) + var(--safe-end)); padding-inline-end: var(--safe-end);
+  border-radius: 50em 0 0 50em;
+  pointer-events: auto;
+}
+.sky-badge[aria-expanded="true"] { --action-rest: var(--panel); color: var(--ink); }
+
+/* Viewer controls and status */
+.viewer-error {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: min(22.5rem, calc(100% - 2rem)); padding: 1rem; text-align: center;
+  border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel);
+}
+.viewer-error p { margin: 0 0 0.75rem; }
+.viewer-error a { display: inline-grid; place-items: center; min-height: var(--control-size); text-decoration: none; }
+.stage.is-unavailable :is(.stage-bottom, #open-sky-controls, #open-share, #radiant-marker) { display: none; }
+
+/* Radiant placement leaves the canvas in charge of navigation. */
+.stage.is-placing #stel-canvas { cursor: crosshair; }
+.stage.is-placing #radiant-marker::before { border-color: var(--accent); box-shadow: 0 0 .5rem #000; }
+#radiant-picker {
+  position: absolute; inset: var(--top-inset) var(--right-inset) var(--bottom-inset) var(--left-inset);
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  text-align: center; pointer-events: none;
+}
+.radiant-instructions, .radiant-actions {
+  pointer-events: auto;
+  background: var(--quiet); border-radius: var(--radius-panel); padding: var(--space-md) var(--space-lg);
+}
+.radiant-instructions h2 { margin: 0; font-size: var(--text-heading); }
+.radiant-instructions p { margin: var(--space-xs) 0 0; color: var(--muted); font-size: var(--text-label); text-wrap: balance; }
+.radiant-actions { display: flex; gap: var(--space-md); align-items: center; }

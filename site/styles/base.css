@@ -1,0 +1,138 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+:root {
+  color-scheme: dark;
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+  /* Keep rem-based controls on a common scale across browser font defaults.
+     Viewport media queries use CSS pixels because they ignore this root size. */
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #0b0b0c;
+  --ink: #f0efec;
+  --muted: #bdbbb5;
+  /* Shared RGB channels for controls, sky guides and the map canvas. */
+  --accent-rgb: 169, 202, 190;
+  --color-yellow-rgb: 213, 182, 119;
+  --color-blue-rgb: 111, 173, 221;
+  --color-yellow: rgb(var(--color-yellow-rgb));
+  --color-blue: rgb(var(--color-blue-rgb));
+
+  --accent: rgb(var(--accent-rgb));
+  --accent-fill: rgba(var(--accent-rgb), .102);
+  --accent-on: #1c2a25;
+  --amber: #f0cd90;
+  --edited: var(--amber);
+  --site-change: var(--amber);
+  --warning: var(--amber);
+  --line: #eae5da31;
+  --focus: #cfbf9b;
+  --panel: #141414f5;
+  --field: #f0ede309;
+  --hover: #f0ede31a;
+  --pressed: #f0ede32b;
+  --quiet: #101011a8;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* The shorter viewport side controls density in both orientations. */
+  --text-small: clamp(0.75rem, 0.66rem + 0.48vmin, 0.8125rem);
+  --text-caption: clamp(0.78125rem, 0.71rem + 0.42vmin, 0.875rem);
+  --text-label: clamp(0.84375rem, 0.76rem + 0.44vmin, 0.9375rem);
+  --text-body: clamp(0.875rem, 0.81rem + 0.48vmin, 1rem);
+  --text-emphasis: clamp(0.9375rem, 0.86rem + 0.55vmin, 1.0625rem);
+  --text-heading: clamp(1rem, 0.9rem + 0.55vmin, 1.1875rem);
+  --text-input: 1rem; /* Avoid focus zoom on iOS. */
+  --space-xs: clamp(0.25rem, 0.15rem + 0.5vmin, 0.4rem);
+  --space-2xs: 0.125rem;
+  --space-sm: clamp(0.375rem, 0.2rem + 0.8vmin, 0.625rem);
+  --space-md: clamp(0.5rem, 0.3rem + 0.95vmin, 0.875rem);
+  --space-lg: clamp(0.75rem, 0.5rem + 1.3vmin, 1.25rem);
+  --radius-control: clamp(0.4375rem, 0.34rem + 0.5vmin, 0.625rem);
+  --radius-panel: clamp(0.875rem, 0.65rem + 1.2vmin, 1.25rem);
+  /* Bound enlarged controls by both axes so the toolbar and dock stay apart. */
+  --control-size: min(15vw, 18dvh, clamp(2.75rem, 2.55rem + 1vmin, 3rem));
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: var(--text-body); }
+button, input, select { font: inherit; }
+button, select, summary { cursor: pointer; }
+button:is(:disabled, [aria-disabled="true"]) { cursor: default; }
+button:disabled { opacity: .45; }
+button, input, textarea, select, summary, label, a, [role="option"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+}
+input, select { overscroll-behavior: none; }
+button, input { min-height: var(--control-size); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.stage :focus { outline: none; }
+.stage[data-input="keyboard"] :is(input, select, textarea, #world-map, a:not(.action-button)):focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -2px;
+}
+[hidden] { display: none !important; }
+.shower-selected-year { color: var(--edited); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
+.range-control {
+  display: block; width: 100%; margin: 0; padding: 0;
+  accent-color: var(--ink);
+}
+
+/* One trigger owns the state. Most paint their own face, but a larger hit
+   target can pass the same fill and focus ring to an inset face or label. */
+:where(button, summary, [role="option"], .action-button) {
+  background: var(--action-fill, var(--action-rest, transparent));
+}
+.stage :is(button, summary, .action-button) {
+  outline: var(--action-ring, none);
+  outline-offset: -2px;
+}
+:where(button, summary, [role="option"], a.action-button):not(:disabled, [aria-disabled="true"]) {
+  @media (hover: hover) {
+    &:is(:hover, [data-hover]):not(:where([data-input="keyboard"] *)) {
+      --action-fill: var(--action-hover, var(--hover));
+    }
+  }
+  :where(.stage[data-input="keyboard"]) &:focus-visible {
+    --action-fill: var(--action-hover, var(--hover));
+  }
+  &:is(:active, [data-pressed]) {
+    --action-fill: var(--action-active, var(--pressed));
+  }
+}
+/* Keep focus identifiable even while an asynchronous action is unavailable. */
+.stage[data-input="keyboard"] :is(button, summary, a.action-button):focus-visible {
+  --action-ring: 1px solid var(--action-focus, var(--focus));
+}
+
+.action-button {
+  padding: 0 var(--space-lg); border: 1px solid transparent; border-radius: var(--radius-control);
+  color: var(--ink); font-size: var(--text-label); font-weight: 600; white-space: nowrap;
+}
+/* Plain actions navigate, subtle actions adjust the view, primary confirms a selection. */
+.action-button-subtle, .action-button-primary { border-color: var(--line); }
+.action-button-subtle, .action-label-button {
+  --action-rest: #2a2927;
+  --action-hover: #363430;
+  --action-active: #403d38;
+}
+/* A label can be smaller than its button (Edit and Reset in the dock). */
+.stage .action-label-button {
+  background: transparent; outline: none;
+}
+.action-button-primary {
+  --action-rest: var(--ink);
+  --action-hover: #fff;
+  --action-active: #d8d4cc;
+  --action-focus: #403d38;
+  color: #171716;
+}

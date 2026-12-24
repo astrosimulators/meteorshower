@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Compress refracted column ratios for the visible sky below true horizontal.
+
+Run with NumPy and a C++17 compiler. Distances are in km. See van der Werf, Applied Optics 47
+(2008), https://siebrenvanderwerf.nl/docs/2008_Airmasses_AO.pdf.
+Use the same apparent direction and surface index as refraction.c. The
+horizontal anchor preserves the calibrated upper hemisphere photometry.
+"""
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+NATIVE = ROOT / 'engine/src/algos'
+DATA = (NATIVE / 'extinction-data.h').read_text()
+RADIUS = 6371.
+NODES, WEIGHTS = np.polynomial.legendre.leggauss(48)
+LAYERS = ['GAS', 'AEROSOL', 'OZONE']
+GAS, AEROSOL, OZONE = [float(re.search(r'#define ' + k + r'_HEIGHT (\S+)', DATA)[1]) for k in LAYERS]
+
+
+def nr(h):
+    density = (1 - 6.5 * np.minimum(h, 11) / 288.15)**4.256 * np.exp(-np.maximum(0, h-11) / 6.34)
+    return (1 + .000278 * density) * (RADIUS + h)
+
+
+def apparent(degrees, h):
+    scale = 1.02 / 60 * 1013.25/1010 * 283/288 * np.exp(-1000*h/(29.3*288.15))
+    return np.radians(degrees + scale * (1/np.tan(np.radians(degrees + 10.3/(degrees+5.11)))
+                                          + np.tan(np.radians(10.3/95.11))))
+
+
+def solar_profile():
+    # Query the exact same aerosol mixture as the daylight solver. Split
+    # quadrature at layer boundaries to handle the tropopause discontinuity.
+    z = np.arange(0, 28.001, .001)
+    with tempfile.TemporaryDirectory() as temp:
+        exe = Path(temp)/'local-air'
+        subprocess.run(['c++', '-std=c++17', ROOT/'tools/solar/local-air.cpp', '-o', exe], check=True)
+        data = subprocess.check_output([exe], input='\n'.join(map(str, z)), text=True)
+    return z, np.array([float(s) for s in re.findall(r', ([\d.e+-]+)\}', data)])
+
+
+def trace(h, degrees, profile):
+    angle = apparent(degrees, h)
+    b = nr(h) * np.cos(angle)
+    low, high = np.zeros_like(angle), np.broadcast_to(h, angle.shape)
+    for _ in range(44):
+        mid = (low + high) / 2
+        low, high = np.where(nr(mid) < b, mid, low), np.where(nr(mid) < b, high, mid)
+    bottom = np.where(angle < 0, high, h)
+
+    def segment(end, start=None):
+        # h = bottom + u² cancels the integrable tangent singularity.
+        offset = np.sqrt(np.maximum(0, nr(h) - b)) * (angle >= 0)
+        u0 = offset if start is None else np.sqrt(start - bottom + offset**2)
+        span = (np.sqrt(end - bottom + offset**2) - u0)[..., None]
+        u = u0[..., None] + span * ((1 + NODES)/2)
+        z = bottom[..., None] + u*u - offset[..., None]**2
+        r = nr(z)
+        # Use the analytic derivative in the last micrometres where
+        # subtracting two planet radii loses the entire path increment.
+        slope = 1 + (nr(bottom)/(RADIUS+bottom)-1) * (1 - 4.256*6.5*(RADIUS+bottom)/(288.15-6.5*bottom))
+        dr = np.where((u < .001) & (angle[..., None]<0), slope[..., None]*u*u, r-b[..., None])
+        ds = WEIGHTS * u * span * r / np.sqrt(np.maximum(1e-16, dr*(r+b[..., None])))
+        layers = [(ds*np.exp(-z/H)).sum(axis=-1)/H for H in (GAS, AEROSOL)]
+        # Interpolate on the correct side of the jump at 12 km.
+        density = np.where(z < 12, np.interp(np.minimum(z, 11.999), *profile),
+                           np.interp(z, *profile))
+        return np.stack([*layers, (ds*density).sum(axis=-1)], axis=-1)
+
+    shell = 1 / np.sqrt(1 - (b/nr(OZONE))**2)
+    ground = segment(h) + segment(12) + segment(20, 12) + segment(28, 20) + segment(100, 28)
+    return np.stack([ground[..., 0], ground[..., 1], shell, ground[..., 2]], axis=-1)
+
+
+def samples(heights, count, profile):
+    h = np.maximum(.00165, heights[:, None])
+    limit = -np.arccos(nr(0)/nr(h))
+    lo, hi = -3.5, 0.
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = np.where(apparent(mid, h) < limit, mid, lo), np.where(apparent(mid, h) < limit, hi, mid)
+    degrees = hi * np.linspace(0, 1, count)
+    paths = trace(h, degrees, profile)
+    x, y = -np.sin(np.radians(degrees))/.055, heights[:, None]/9
+    assert np.all(x <= .22 + .85*np.sqrt(y))
+    design = np.stack([x**i * y**j for i in range(1, 7) for j in range(4)], axis=-1)
+    return design.reshape(-1, 24), np.log(paths/paths[:, :1]).reshape(-1, 4)
+
+
+def horner(a, v):
+    return a[0] if len(a) == 1 else '(' + a[0] + ' + ' + v + ' * ' + horner(a[1:], v) + ')'
+
+
+def generate():
+    profile = solar_profile()
+    matrix, target = samples(np.linspace(0, 9, 101), 67, profile)
+    coeff = np.linalg.lstsq(matrix, target, rcond=None)[0]
+    matrix, target = samples(np.linspace(0, 1, 154)**2*9, 93, profile)
+    error = np.max(np.abs(np.exp(matrix @ coeff - target)-1), axis=0)
+    print('Maximum relative column errors', error)
+    assert max(error) < .004
+    header = '// SPDX-License-Identifier: AGPL-3.0-only\n// Generated by tools/prepare-grazing.py. Do not edit.\n'
+    def scalar(x):
+        return f'{x:.10g}'
+
+    def expression(values):
+        rows = [horner(list(map(scalar, row)), 'y') for row in values.reshape(6, 4)]
+        return 'exp(x * ' + horner(rows, 'x').replace(' + x * ', '\n          + x * ') + ')'
+
+    def function(signature, result):
+        return f'''static inline {signature}(double height, double curvature)
+{{
+    const double y = fmin(1, fmax(0, ((6371 + OZONE_HEIGHT) * sqrt(1 - curvature) - 6371) / 9));
+    const double x = fmin(-height / .055, .22 + .85 * sqrt(y));
+    return {result};
+}}
+'''
+
+    paths = ',\n        '.join(map(expression, coeff.T[:3]))
+    c = header + function('optical_path_t grazing_ratio', '(optical_path_t){\n        ' + paths + '\n    }')
+    c += '\n' + function('double solar_aerosol_ratio', expression(coeff[:, 3]))
+    (NATIVE/'grazing-data.h').write_text(c)
+    js = header + 'export const columns = [\n'
+    for values in coeff[:, :3]:
+        js += '  [' + ', '.join(map(scalar, values)) + '],\n'
+    (ROOT/'site/sky/grazing-data.js').write_text(js+'];\n')
+
+
+if __name__ == '__main__':
+    generate()

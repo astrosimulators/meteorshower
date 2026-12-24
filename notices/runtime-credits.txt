@@ -1,0 +1,16 @@
+Emscripten JavaScript runtime and loader (MIT)
+
+Copyright 2010 The Emscripten Authors
+Copyright 2011 The Emscripten Authors
+Copyright 2015 The Emscripten Authors
+Copyright 2019 The Emscripten Authors
+Copyright 2020 The Emscripten Authors
+Copyright 2022 The Emscripten Authors
+
+Emscripten native runtime including emmalloc (MIT option)
+
+Copyright 2018 The Emscripten Authors.  All rights reserved.
+Copyright 2019 The Emscripten Authors.  All rights reserved.
+Copyright 2020 The Emscripten Authors.  All rights reserved.
+Copyright 2021 The Emscripten Authors.  All rights reserved.
+Copyright 2022 The Emscripten Authors.  All rights reserved.

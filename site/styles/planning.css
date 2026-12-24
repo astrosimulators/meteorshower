@@ -1,0 +1,475 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Peak map and city search */
+.dialog.map-sheet {
+  /* Limit the shell by the 2:1 map height as well as available width. */
+  --dialog-max-width: clamp(27rem, min(72vw, 2 * var(--dialog-available-height) - 29rem), 46rem);
+  --dialog-max-height: 46rem;
+  --map-search-height: var(--dialog-target);
+  --pin-radius: clamp(0.5rem, 0.4rem + 0.75vmin, 0.625rem);
+  container-type: inline-size;
+}
+.map-body {
+  /* A pin at a pole extends a radius beyond the canvas. Leave room
+     above and below without changing the selected coordinates. */
+  --pin-clearance: calc(var(--pin-radius) + var(--space-2xs));
+  --map-gap: max(var(--dialog-space), var(--pin-clearance));
+  --search-slot: calc(var(--map-search-height) + var(--map-gap));
+  position: relative; display: grid;
+  grid-template: "calendar" auto "map" minmax(calc(5rem + var(--search-slot)), 1fr)
+    "site" auto "key" auto "confirm" auto / minmax(0, 1fr);
+  flex: auto; min-height: 0; overflow: auto;
+  padding: var(--dialog-space) var(--dialog-inset) 0;
+}
+/* Keep search and map aligned when height limits the 2:1 map. The frame's
+   content box measures just the space beneath the search field. */
+.map-calendar { grid-area: calendar; container-type: inline-size; }
+.map-frame {
+  grid-area: map; position: relative; container-type: size; display: grid; place-items: center;
+  padding-block-start: var(--search-slot);
+  contain-intrinsic-height: calc((var(--dialog-width) - 2 * var(--dialog-inset) - 2px) / 2);
+}
+.map-search, .world-map { width: min(100%, 200cqh); }
+.map-search {
+  position: absolute; inset-block-start: 0; z-index: 1; min-width: 0;
+}
+.map-search-field { position: relative; color: var(--muted); }
+.map-search-field svg {
+  position: absolute; inset: 0 auto 0 var(--space-md); margin-block: auto; pointer-events: none;
+  width: var(--text-heading); height: var(--text-heading);
+}
+.map-search-field input {
+  height: var(--map-search-height); min-height: 0;
+  padding: 0 var(--space-md) 0 calc(var(--text-heading) + var(--space-md) + var(--space-sm));
+}
+.map-search-field input::placeholder { color: var(--muted); opacity: 1; }
+.map-search-popup {
+  position: absolute; inset: calc(var(--map-search-height) + var(--space-xs)) 0 auto;
+  max-height: min(28dvh, 13rem);
+  overflow: auto; border: 1px solid var(--line); border-radius: 0.4375rem;
+  background: #1a1a1a; box-shadow: 0 0.25rem 1rem #0008;
+}
+.map-search-popup :is(p:not(.sr-only), li) { padding-inline: var(--space-md); }
+.map-search-popup p:not(.sr-only) { margin: 0; padding-block: var(--space-md); color: var(--muted); font-size: var(--text-label); }
+.map-search-popup ul { margin: 0; padding: 0; list-style: none; }
+/* Fit the two labels at their natural widths or give each a full line.
+   Only a label wider than the entire row needs to break within a word. */
+.map-search-popup li {
+  display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: space-between;
+  gap: calc(var(--space-2xs) / 2) var(--space-sm); min-height: var(--control-size);
+  padding-block: var(--space-xs); cursor: pointer; overflow-wrap: anywhere; text-wrap: balance;
+}
+.map-search-popup li + li { border-top: 1px solid var(--line); }
+.map-search-popup small { color: var(--muted); font-size: var(--text-small); }
+.map-search-popup [aria-selected="true"] {
+  --action-rest: var(--accent-fill); color: var(--accent);
+}
+.world-map {
+  align-self: end; position: relative; aspect-ratio: 2 / 1;
+  min-height: 0; background: #101112;
+  border-radius: var(--radius-control) var(--radius-control) 0 0; box-shadow: inset 0 0 0 1px var(--line);
+}
+.world-map canvas { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.world-map canvas[aria-busy="false"] { cursor: crosshair; }
+.map-pin {
+  position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
+  pointer-events: none; z-index: 1;
+}
+.map-recommended-pin {
+  width: 0.75rem; aspect-ratio: 1; border: 2px solid #151719;
+  background: var(--accent); box-shadow: 0 0 0 1px var(--ink);
+}
+.map-target-pin {
+  display: grid; place-items: center; width: calc(2 * var(--pin-radius)); aspect-ratio: 1;
+  border: 2px solid #fff; background: #141719a6; box-shadow: 0 0 0 1px #111, 0 1px 0.3125rem #000a;
+}
+.map-target-pin::after { content: ''; width: 0.25rem; height: 0.25rem; background: #fff; border-radius: 50%; }
+.map-key {
+  grid-area: key; display: grid; gap: var(--space-xs); align-self: center; margin-top: var(--space-sm);
+  container-type: inline-size; color: var(--muted); font-size: min(var(--text-caption), 4.9cqi);
+}
+.map-key:has(#map-peaks[hidden]) { display: none; }
+#map-site-heading {
+  margin: 0; text-align: center; white-space: nowrap; font-size: min(1em, 5cqi);
+}
+.map-caption {
+  grid-area: site; color: var(--muted);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center;
+  gap: 2px 6px; min-height: 3.75rem; line-height: 1.3; padding: var(--space-xs) min(3cqi, var(--space-md));
+  background: var(--field); border-radius: 0 0 var(--radius-control) var(--radius-control);
+  font-size: clamp(12px, 4.6cqi, var(--text-caption));
+}
+.map-caption svg { color: var(--accent); width: 1rem; height: 1.25rem; grid-row: span 2; }
+.map-caption p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+#map-location { color: var(--ink); font-size: clamp(13px, 5.2cqi, var(--text-label)); font-weight: 620; }
+#map-location.site-change { color: var(--site-change); }
+#map-time { font-variant-numeric: tabular-nums; }
+#map-status { grid-column: 2 / -1; }
+#map-time.with-date { grid-area: 1 / 3 / 3; white-space: pre-line; text-align: end; }
+#map-time.with-date + #map-status { grid-column: 2; }
+.map-legend {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-xs);
+  font-size: clamp(12px, 4.8cqi, var(--text-caption)); font-variant-numeric: tabular-nums;
+}
+.map-legend > button {
+  --dialog-action-padding: clamp(4px, 1.5cqi, 8px);
+  display: grid; justify-items: center; align-content: center; gap: 3px; container-type: inline-size;
+  min-width: 0; height: max(44px, 2.5em + 9px); border-color: var(--line);
+  font: inherit; line-height: 1.2; color: var(--muted);
+}
+.map-legend > button[aria-current="true"] { border-color: var(--peak-color); color: var(--ink); }
+.map-legend > button > :first-child { display: flex; align-items: center; gap: .35em; }
+.map-legend > button > :first-child::before {
+  content: ''; width: .95em; height: .7em; border-radius: 2px; background: var(--peak-color);
+}
+.map-legend > button > :last-child { font-size: clamp(10px, 12cqi, 1em); letter-spacing: -.01em; }
+/* Keep room for six-digit edited rates even in the three-column key. */
+@container (width < 260px) {
+  .map-legend:has(> :nth-child(3)) { gap: 3px; }
+  .map-legend:has(> :nth-child(3)) > button > :last-child { letter-spacing: -.04em; }
+}
+.map-legend strong { color: var(--ink); }
+.map-legend > :only-child { display: flex; align-items: center; justify-content: center; gap: var(--space-md); }
+.map-body .edit-actions {
+  grid-area: confirm; margin-block-start: var(--space-sm); margin-inline: calc(-1 * var(--dialog-inset));
+}
+/* Reserve more height for the 2:1 map as the text grows. */
+@media (orientation: portrait) and (max-height: 510px) {
+  .stage > dialog.map-sheet { --dialog-bar-padding: 3px; --dialog-space: var(--space-xs); --dialog-target: 36px; }
+  .map-sheet .map-caption { min-height: 48px; }
+  .map-sheet .map-body .edit-actions { margin-top: var(--space-xs); }
+  .map-sheet .map-key { gap: var(--space-xs); margin-top: var(--space-xs); }
+  .map-sheet .map-search-field input { font-size: clamp(16px, 6cqi, var(--text-input)); }
+}
+/* Keep the same key and site choice beside the map in a shallow viewport. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .map-sheet .map-body {
+    grid-template: "calendar key" auto "map key" minmax(0, 1fr)
+      "site confirm" auto / minmax(0, 1.32fr) minmax(240px, 1fr);
+    --map-gap: var(--pin-clearance);
+    column-gap: var(--dialog-inset); padding-block: var(--map-gap) var(--space-xs);
+  }
+  .map-sheet .map-frame { contain-intrinsic-height: 0; }
+  .map-sheet .world-map { align-self: center; border-radius: var(--radius-control); }
+  .map-sheet .map-key { gap: 4px; margin: 0; }
+  .map-sheet .map-caption {
+    font-size: clamp(12px, 2.3cqi, var(--text-caption)); min-height: 48px;
+    border-radius: var(--radius-control); padding-inline: 6px;
+  }
+  .map-sheet #map-location { font-size: clamp(13px, 2.65cqi, var(--text-label)); }
+  .map-calendar #night-calendar { margin-bottom: 4px; }
+  .map-legend { grid-auto-flow: row; gap: 4px; }
+  .map-legend > button {
+    --dialog-action-padding: var(--space-md);
+    display: flex; align-items: center; justify-content: space-between; height: 44px;
+  }
+  .map-sheet .map-body .edit-actions { margin: 0; padding: var(--space-xs) 0 0; }
+}
+.stage[data-short-landscape] .map-body { --search-slot: 0px; }
+.stage[data-short-landscape] .map-search { display: none; }
+
+/* Scroll results between the sticky field and the dismissal controls. */
+.stage[data-keyboard-open] .map-sheet { height: var(--dialog-available-height); container-type: size; }
+.stage[data-keyboard-open] .map-sheet .dialog-header { display: none; }
+.stage[data-keyboard-open] .map-body {
+  display: flex; flex-direction: column; padding-block-start: 0;
+}
+.stage[data-keyboard-open] .map-body .edit-actions { margin-block-start: auto; }
+.stage[data-keyboard-open] .map-search-field {
+  position: sticky; inset-block-start: 0; z-index: 1;
+  padding-block: var(--space-xs); background: var(--panel);
+}
+.stage[data-keyboard-open] .map-frame { display: contents; }
+.stage[data-keyboard-open] .map-search { position: relative; width: 100%; overflow-y: auto; min-height: 0; }
+.stage[data-keyboard-open] :is(.world-map, .map-key, .map-caption, #night-calendar) {
+  display: none;
+}
+.stage[data-keyboard-open] .map-search-popup {
+  position: static; max-height: none;
+}
+.stage[data-keyboard-open] .map-search-popup li {
+  min-height: max(2rem, var(--text-body) + var(--space-sm));
+}
+
+/* When only one row fits over the keyboard, keep dismissal beside
+   the search box. Choosing a result brings the confirmation row back. */
+@container (height < 10rem) {
+  .stage[data-keyboard-open] .map-body {
+    --cancel-width: 5rem;
+    .map-search-field { padding-inline-end: calc(var(--cancel-width) + var(--space-sm)); }
+    .edit-actions {
+      position: absolute; top: 0; right: var(--dialog-inset); z-index: 2; padding: 0; margin: 0; border: 0;
+      width: var(--cancel-width); container-type: normal;
+    }
+    .edit-actions > .edit-cancel { width: 100%; max-width: none; font-size: var(--text-label); }
+    .edit-done { display: none; }
+  }
+}
+
+/* Night timeline panel */
+/* Keep the calendar anchored even when the selected date has no sunset. */
+.night-sheet .dialog-scroll { display: grid; grid-template-columns: minmax(0, 1fr); }
+#night-controls, #night-unavailable { grid-area: 2 / 1; }
+.planning-status {
+  place-self: center; max-width: 34ch; margin: 0; text-align: center; text-wrap: balance;
+  color: var(--ink); font-size: var(--text-label); line-height: 1.4;
+}
+
+/* Shared calendar for the map and time picker */
+#night-calendar {
+  display: grid; grid-template-columns: 1fr auto minmax(0, 10rem) auto;
+  align-items: center; gap: clamp(0rem, 5cqi - 0.9rem, var(--space-xs)); margin-bottom: var(--dialog-space);
+  label { color: var(--muted); font-size: var(--text-label); white-space: nowrap; }
+  > button { font-size: 1.375rem; min-width: var(--dialog-target); padding: 0; }
+  :is(input, select) {
+    width: 100%; min-width: 0; min-height: var(--dialog-target); padding-inline: var(--space-xs);
+    border-radius: var(--radius-control); border: 1px solid var(--line); text-align: center;
+    font-size: var(--text-input); font-variant-numeric: tabular-nums; background-color: var(--field); color: var(--ink);
+  }
+  /* WebKit otherwise sizes the closed select to its current text. Keep
+     the native picker and reserve a consistent space for its indicator. */
+  select { grid-area: 1 / 3; appearance: none; padding-inline-end: 1.25rem; }
+  &:has(select:not([hidden])) { grid-template-columns: 1fr auto minmax(0, 11.5rem) auto; }
+  &:has(select:not([hidden]))::after {
+    content: ''; grid-area: 1 / 3; justify-self: end; margin-inline-end: .5rem;
+    width: .375rem; height: .375rem; pointer-events: none;
+    border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-25%) rotate(45deg);
+  }
+}
+.calendar-caption { grid-template-columns: max-content; place-items: center start; }
+/* Keep the text on the panel inset while the button extends into the gutter. */
+:is(#calendar-upcoming, #night-tonight) {
+  margin-inline-start: calc(-1 * var(--dialog-action-padding));
+  border: 0; color: var(--accent); font-variant-numeric: tabular-nums;
+}
+/* Keep a fixed text column on compact screens. WebKit can otherwise
+   reserve the full single-line width and squeeze the year selector. */
+@container (width < 24rem) {
+  /* Let the last stepper extend into the panel inset. This keeps the year
+     and marker legible at the native input size without shrinking targets. */
+  #night-calendar:has(select:not([hidden])) {
+    #calendar-next { margin-inline-end: calc(var(--space-xs) - var(--dialog-inset)); }
+    select { padding-inline-end: 1.0625rem; }
+    &::after { margin-inline-end: .375rem; }
+  }
+  #night-tonight { --dialog-action-padding: var(--space-xs); font-size: var(--text-caption); }
+  #calendar-upcoming {
+    --dialog-action-padding: var(--space-xs);
+    width: calc(var(--dialog-target) + 2 * var(--dialog-action-padding)); white-space: normal;
+    font-size: var(--text-caption); line-height: 1.15;
+  }
+}
+@container (width < 19rem) {
+  #night-calendar:has(select:not([hidden])) {
+    #calendar-next { margin-inline-end: calc(-1 * var(--dialog-inset)); }
+    select { padding-inline: 4px .875rem; letter-spacing: -.03em; }
+    &::after { margin-inline-end: .25rem; }
+  }
+}
+#night-date::-webkit-date-and-time-value { text-align: center; }
+#night-date::-webkit-calendar-picker-indicator { margin-inline-start: 0; }
+@container (width < 16rem) {
+  .map-calendar #night-calendar {
+    --text-input: 16px;
+    --dialog-target: 36px;
+    #calendar-upcoming { font-size: min(var(--text-caption), 13px); }
+  }
+  .night-sheet #night-calendar, .night-sheet #night-calendar:has(select:not([hidden])) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    .calendar-caption { grid-column: 1 / -1; justify-self: center; }
+    select, &::after { grid-area: 2 / 2; }
+    #calendar-next { margin: 0; }
+    #calendar-upcoming { width: auto; }
+  }
+}
+
+/* Live estimates, peak targets and timeline */
+.night-summary {
+  display: flex; justify-content: space-between; align-items: start;
+  color: var(--muted); font-size: var(--text-caption); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#night-sky-label::before {
+  content: ''; display: inline-block; width: .55em; height: .55em; margin-inline-end: .3em;
+  background: var(--sky-color); border-radius: 50%; box-shadow: 0 0 0 1px #cedfff40;
+}
+#night-date-label::before { content: ' · '; }
+.night-activity { text-align: end; }
+.night-value { display: flex; align-items: baseline; gap: var(--space-xs); line-height: 1.4; }
+.night-activity .night-value { justify-content: end; }
+.night-value output { font-size: 1.95em; color: var(--ink); font-weight: 590; }
+#night-rate:not(.rate-count) { font-size: 1em; line-height: 2.73; }
+#night-rate:not(.rate-count) + span { display: none; }
+#night-curve-source {
+  outline-offset: 1px;
+  display: inline-flex; align-items: center; gap: var(--space-xs);
+  position: relative; min-height: 0; border: 0; border-radius: var(--radius-control);
+  padding: 0 4px; color: inherit; font: inherit;
+}
+#night-curve-source::after { content: ''; position: absolute; inset: -.5rem 0; border-radius: var(--radius-control); }
+#night-curve-source svg { width: 1em; height: 1em; }
+@container (width < 23rem) {
+  .night-summary { font-size: min(var(--text-small), 4.05cqi); }
+  .night-value output { font-size: 1.6em; }
+  #night-rate:not(.rate-count) { line-height: 2.24; }
+}
+@container (width < 19rem) {
+  #night-sky-label::before { display: none; }
+}
+.night-summary:where(:has(+ .night-timeline .night-curve:not([hidden]))) {
+  padding-bottom: var(--dialog-space); border-bottom: 1px solid var(--line);
+}
+.night-curve {
+  --observing-window: rgba(var(--accent-rgb), .16);
+  position: relative; height: clamp(3.2rem, 0.13 * var(--dialog-available-height), 6rem);
+  margin: calc(var(--dialog-space) + 1.875rem) var(--night-track-inset) 0;
+  touch-action: none; cursor: crosshair; user-select: none;
+  background-repeat: no-repeat;
+}
+.night-curve svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+#night-targets {
+  position: absolute; top: -1.875rem; width: 100%; height: 1.875rem;
+}
+#night-targets button {
+  position: absolute; top: 0; transform: translateX(-50%); touch-action: none;
+  border-radius: var(--radius-control); color: var(--muted); --action-rest: var(--field);
+  font-size: var(--text-small); padding: 0 4px; width: 3.375rem; height: 1.5rem;
+  border: 1px solid var(--line); white-space: nowrap; min-height: 0;
+}
+#night-targets button::before { content: ''; position: absolute; inset: -.5rem 0; }
+#night-targets button::after {
+  content: ''; position: absolute; left: 50%; top: 100%;
+  transform-origin: top; transform: skewX(atan2(var(--tick-offset), .5rem));
+  height: .5rem; border-left: 1px solid currentColor; pointer-events: none;
+}
+#night-targets button[data-primary] { font-weight: 650; }
+#night-targets button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
+#night-curve-area { fill: rgba(var(--accent-rgb), .14); }
+#night-curve-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+#night-curve-cursor { stroke: #e5d9bb80; }
+#night-curve-dot {
+  position: absolute; width: 0.4375rem; height: 0.4375rem; border-radius: 50%;
+  background: var(--ink); transform: translate(-50%, -50%);
+}
+.night-timeline { container-type: inline-size; }
+.night-endpoints {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  color: var(--muted); font-size: var(--text-small); font-variant-numeric: tabular-nums;
+}
+.night-endpoints > .action-button {
+  grid-column: 2; color: var(--accent); font-size: inherit; white-space: nowrap;
+}
+#night-end { grid-column: 3; text-align: end; }
+.night-endpoints > span { white-space: nowrap; }
+@container (width < 21rem) {
+  /* Reserve room for both dates and the center action at large text sizes. */
+  .night-endpoints { font-size: min(var(--text-small), 4.5cqi); }
+  .night-endpoints span span { display: block; color: var(--ink); }
+  .night-endpoints > .action-button:is(#night-zoom, #night-nearest) { padding-inline: var(--space-xs); }
+}
+.night-sheet {
+  container: time-panel / inline-size;
+  --sky-dark: #101b2b;
+  --radiant-above: var(--color-yellow);
+  --radiant-below: #414146;
+  --radiant-height: 0.25rem;
+  --sky-height: clamp(0.5625rem, 0.44rem + 0.65vmin, 0.75rem);
+  --band-gap: 0.1875rem;
+  --night-thumb-size: clamp(1.375rem, 1.1rem + 1.45vmin, 1.625rem);
+  --night-track-inset: calc(var(--night-thumb-size) / 2);
+  --night-track-height: calc(var(--radiant-height) + var(--band-gap) + var(--sky-height));
+}
+.night-slider { position: relative; }
+#night-track {
+  position: absolute; inset-inline: var(--night-track-inset); top: 50%; transform: translateY(-50%);
+  display: grid; gap: var(--band-gap); pointer-events: none;
+}
+#night-track span { border-radius: 0.1875rem; }
+#night-track span:first-child { height: var(--radiant-height); background: var(--night-radiant-band, var(--line)); }
+#night-track span:last-child { height: var(--sky-height); background: var(--night-sky-band, var(--line)); }
+#night-track span:last-child { box-shadow: inset 0 0 0 1px #cedfff26; }
+#night-range {
+  appearance: none; position: relative; display: block; width: 100%; height: var(--control-size);
+  padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer;
+}
+#night-range::-webkit-slider-runnable-track { height: var(--night-track-height); background: transparent; }
+#night-range::-moz-range-track { height: var(--night-track-height); background: transparent; }
+#night-range::-webkit-slider-thumb {
+  appearance: none; width: var(--night-thumb-size); height: var(--night-thumb-size);
+  margin-top: calc((var(--night-track-height) - var(--night-thumb-size)) / 2);
+  border-radius: 50%; background: var(--ink);
+}
+#night-range::-moz-range-thumb {
+  width: var(--night-thumb-size); height: var(--night-thumb-size); border: 0; border-radius: 50%; background: var(--ink);
+}
+.night-legend {
+  display: flex; justify-content: space-between; gap: var(--space-xs); margin-top: var(--dialog-gap);
+  color: var(--muted); font-size: var(--text-small);
+}
+.night-legend > span { display: inline-flex; align-items: center; gap: 0.3125rem; white-space: nowrap; }
+.night-legend > span::before { content: ''; flex: none; width: 0.875rem; height: var(--radiant-height); border-radius: 0.1875rem; }
+#night-radiant-label span:last-child { display: none; }
+#night-radiant-label::before { background: var(--radiant-above); }
+#night-window-label.unavailable::before { display: none; }
+#night-window-label::before { height: var(--sky-height); background: rgba(var(--accent-rgb), .16); border: 1px solid var(--line); }
+@container (width < 21rem) {
+  #night-radiant-label span:first-child { display: none; }
+  #night-radiant-label span:last-child { display: inline; }
+  .night-legend { font-size: min(var(--text-small), 5cqi); }
+}
+@media (orientation: portrait) and (max-height: 590px) {
+  .night-sheet .dialog-scroll { --dialog-space: var(--space-xs); }
+  .night-curve { height: clamp(44px, 10dvh, 56px); }
+  .night-legend { margin-top: 0; }
+}
+/* An enlarged year picker can take a second row. Use the available
+   height for the plot and slider before adding space around the bars. */
+@media (orientation: portrait) and (max-height: 510px) {
+  .stage > dialog.night-sheet { --dialog-bar-padding: 3px; }
+  .night-sheet .dialog-scroll { --dialog-target: 40px; padding-block: 2px; }
+  .night-sheet #night-calendar { margin-bottom: 3px; }
+  .night-sheet #night-range { height: 40px; min-height: 40px; }
+  .night-sheet .night-curve { margin-top: calc(1.875rem + var(--space-xs)); }
+}
+/* At large text scales or with wide safe areas, keep a single column
+   and let the body scroll instead of squeezing the chart. */
+@media (orientation: landscape) and (max-height: 560px) {
+  @container time-panel (width >= 26rem) {
+    .night-sheet .dialog-scroll {
+      grid-template-rows: auto 1fr; flex: 1; padding-block: min(1dvh, var(--space-xs));
+      #night-calendar { justify-self: center; margin-bottom: var(--space-xs); }
+      .calendar-caption { justify-items: end; }
+      #night-controls {
+        container: night-chart / size;
+        display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr); gap: var(--dialog-inset);
+      }
+      .night-summary {
+        flex-direction: column; align-self: stretch; justify-content: space-evenly;
+        font-size: var(--text-small); padding: 0; border: none;
+      }
+      .night-activity { text-align: start; }
+      .night-activity .night-value { justify-content: start; }
+      .night-timeline {
+        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(44px, 1fr) auto auto auto;
+      }
+      .night-timeline:has(.night-curve[hidden]) { grid-template-rows: auto auto auto; align-content: center; }
+      .night-curve { height: auto; margin-top: 1.875rem; }
+      .night-legend { margin: 0; line-height: 1.15; }
+      @container night-chart (height < 10rem) {
+        .night-summary { line-height: 1.15; font-size: min(var(--text-small), 2.5cqi); }
+        /* Leave the footer outside the last readout's extended hit area. */
+        #night-curve-source::after { inset-block-end: 2px; }
+        .night-curve { margin-top: 30px; }
+        #night-targets { top: -30px; height: 30px; }
+        #night-targets button { height: 24px; font-size: min(13px, var(--text-small)); }
+        @container (width >= 15rem) {
+          /* Only the shorter event endpoints fit beside the chart action. */
+          .night-curve:not([hidden]) ~ .night-endpoints span span { display: inline; }
+        }
+        .night-value output { font-size: 1.5em; }
+        #night-rate:not(.rate-count) { line-height: 2.1; }
+        #night-range, .night-endpoints > .action-button { height: 32px; min-height: 32px; }
+      }
+    }
+  }
+}

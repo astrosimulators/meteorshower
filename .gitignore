@@ -1,0 +1,14 @@
+.build/
+node_modules/
+__pycache__/
+.DS_Store
+dist/
+/site/index.html
+/site/notices.html
+
+# Local comparison viewers mounted by the development server.
+/site/daylight
+/site/sky-[a-z]
+/site/sky-[a-z]2
+/site/sky-[a-z]-study
+/site/performance

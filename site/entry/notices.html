@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Third-party notices · 第三方声明 · Meteor Shower Simulator</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/meteor-shower.svg">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/reference.css">
+</head>
+<body>
+  <main class="credits-page notices">
+    <nav><a href="credits.html#software">Science and credits</a> · <a href="credits.zh-CN.html#software" lang="zh-CN">科学与致谢</a></nav>
+    <h1>Third-party notices<br><span lang="zh-CN">第三方声明</span></h1>
+    <p>Meteor Shower Simulator incorporates Stellarium Web Engine and its simple HTML frontend, © 2022 Stellarium Labs SRL and contributors. The software is distributed under the GNU AGPL v3 without warranty. Individual components and data retain their own terms.</p>
+    <p lang="zh-CN">流星雨模拟器基于 Stellarium Web Engine 及其简版 HTML 前端开发，软件采用 GNU AGPL 第 3 版发布，不提供担保。各组件和数据另有适用条款。展开下列项目可阅读声明原文。</p>
+    <p id="modifications">Engine and frontend modified by Meteor Shower Simulator contributors
+      / <span lang="zh-CN">流星雨模拟器贡献者对引擎及前端的修改日期</span><br>
+      <time datetime="2026-12-08">2026-12-08</time> – <time datetime="2026-12-24">2026-12-24</time></p>
+    <p><a href="LICENSE">GNU AGPL v3</a> · <a data-source-link href="source.html">Corresponding source / <span lang="zh-CN">对应源代码</span></a></p>
+    <nav><a href="#libraries">Libraries / <span lang="zh-CN">程序库</span></a> · <a href="#runtime">Runtime / <span lang="zh-CN">运行库</span></a> · <a href="#art">Images and fonts / <span lang="zh-CN">图像与字体</span></a> · <a href="#science">Data / <span lang="zh-CN">数据</span></a></nav>
+
+    <h2 id="libraries">Engine libraries · <span lang="zh-CN">引擎程序库</span></h2>
+    <p>These libraries support stellarium-web-engine.wasm. The WebP decoder is shared with panorama.wasm.</p>
+    <p lang="zh-CN">以下程序库供天空引擎使用。全景解码器也使用 WebP。</p>
+    <details id="erfa">
+      <summary>ERFA · NumFOCUS</summary>
+      <p>Additional function credits in erfa.c · Copyright (C) 2020 IAU ERFA Board. <a href="https://github.com/liberfa/erfa/blob/v2.0.1/src/moon98.c">ERFA Moon98</a> 2.0.1 uses the common ERFA header in this build.</p>
+      {{notice:notices/erfa.txt}}
+    </details>
+    <details id="inih">
+      <summary>inih · Ben Hoyt</summary>
+      <p>ini.c and ini.h — Copyright (C) 2009-2020, Ben Hoyt. <a href="https://github.com/benhoyt/inih/tree/r53">Release r53</a></p>
+      {{notice:engine/ext_src/inih/LICENSE.txt}}
+    </details>
+    <details id="json">
+      <summary>json-parser · json-builder</summary>
+      {{notice:notices/json.txt}}
+    </details>
+    <details id="nanovg">
+      <summary>NanoVG · Fontstash · UTF-8 decoder</summary>
+      {{notice:notices/nanovg.txt}}
+      <p><a href="https://bjoern.hoehrmann.de/utf-8/decoder/dfa/">Bjoern Hoehrmann’s UTF-8 decoder</a> in Fontstash</p>
+      {{notice:notices/utf8.txt}}
+    </details>
+    <details id="stb">
+      <summary>stb · MIT alternative</summary>
+      {{notice:notices/stb.txt}}
+    </details>
+    <details id="uthash">
+      <summary>uthash · utlist · utstring</summary>
+      {{notice:notices/uthash.txt}}
+    </details>
+    <details id="webp">
+      <summary>libwebp · Engine and panorama decoder / <span lang="zh-CN">引擎与全景解码器</span></summary>
+      <p><a href="https://github.com/webmproject/libwebp/tree/v1.6.0">libwebp 1.6.0</a>. The retained source headers credit Google Inc. (2010–2015 and 2022–2023).</p>
+      {{notice:engine/ext_src/webp/COPYING}}
+      {{notice:engine/ext_src/webp/PATENTS}}
+      {{notice:engine/ext_src/webp/AUTHORS}}
+    </details>
+    <details id="zlib">
+      <summary>zlib</summary>
+      <p><a href="https://github.com/madler/zlib/tree/v1.4">zlib 1.4</a></p>
+      {{notice:engine/ext_src/zlib/LICENSE}}
+    </details>
+    <details id="healpix">
+      <summary>HEALPix · Sky indexing / <span lang="zh-CN">天球索引</span></summary>
+      <p>The engine’s healpix.c credits the HEALPix C implementation. This notice comes from the <a href="https://github.com/healpy/healpixmirror/blob/48e050d2646620f40e49d22148d1dc807e8a7359/src/C/subs/chealpix.c">reference code</a>. <a href="#gpl">GNU GPL v2</a></p>
+      {{notice:notices/healpix.txt}}
+    </details>
+
+    <details id="gpl3">
+      <summary>GNU GPL v3 · Engine components / <span lang="zh-CN">引擎组件</span></summary>
+      <p>The simulator selects GPL v3 for GPL v2 or later components combined with the AGPL v3 engine under section 13 of both licenses. The GPL portions retain their own licenses and later-version options. No warranty is provided.</p>
+      <p lang="zh-CN">引擎中按 GPL 第 2 版或后续版本许可的下列组件选用 GPL 第 3 版，依两项许可的第 13 条与 AGPL 第 3 版程序组合。原组件保留各自许可及版本选择权。</p>
+      <ul>
+        <li>HEALPix · <a href="#healpix">C implementation</a>.</li>
+        <li>Stellarium <a href="https://github.com/Stellarium/stellarium/blob/v0.18.3/src/core/StelSkyDrawer.cpp#L728">B−V color table</a>, Copyright (C) 2007 Fabien Chereau. <a href="https://github.com/Stellarium/stellarium-web-engine/commit/020c2fd8f73d45d70b78ee57b7fd40ccccaadf86">Ported to C</a> for stellar colors.</li>
+        <li><a href="https://github.com/Stellarium/stellarium/blob/0eb25e16cc4d714f3cdc34e32e88b1aca71682ab/textures/earth-shadow.png">Earth shadow</a>, Stellarium team. Unchanged PNG embedded in the sky engine. <a href="https://github.com/Stellarium/stellarium/blob/0eb25e16cc4d714f3cdc34e32e88b1aca71682ab/CREDITS.md#L265-L269">Graphics credits</a>.</li>
+      </ul>
+      {{notice:notices/GPL-3.0.txt}}
+    </details>
+
+    <h2 id="runtime">WebAssembly and JavaScript · <span lang="zh-CN">运行库</span></h2>
+    <p>Emscripten supplied stellarium-web-engine.js and runtime code in stellarium-web-engine.wasm, panorama.wasm and meteor-flight.wasm. The sky engine and flight solver use musl math routines. The engine also includes TRE and qsort.</p>
+    <p lang="zh-CN">适用于天空引擎、全景解码器、流星飞行求解器及加载脚本所包含的运行库代码。</p>
+    <details id="emscripten">
+      <summary>Emscripten 4.0.22 · MIT alternative</summary>
+      <p>We use the MIT option for Emscripten code. The full <a href="https://github.com/emscripten-core/emscripten/blob/4.0.22/LICENSE">upstream file</a> includes both options. <a href="https://github.com/emscripten-core/emscripten/blob/4.0.22/AUTHORS">Authors</a></p>
+      <p>The engine uses Doug Lea’s <a href="https://github.com/emscripten-core/emscripten/blob/4.0.22/system/lib/dlmalloc.c">dlmalloc 2.8.6</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>). The panorama decoder uses emmalloc.</p>
+      {{notice:notices/runtime-credits.txt}}
+      {{notice:notices/emscripten.txt}}
+    </details>
+    <details id="musl">
+      <summary>musl · TRE · qsort · Sun and Arm math</summary>
+      {{notice:notices/musl.txt}}
+      <h3>TRE</h3>
+      {{notice:notices/tre.txt}}
+      <h3>qsort</h3>
+      {{notice:notices/qsort.txt}}
+      <h3>Math</h3>
+      {{notice:notices/math.txt}}
+    </details>
+    <details id="compiler-rt">
+      <summary>LLVM compiler-rt</summary>
+      {{notice:notices/compiler-rt.txt}}
+      {{notice:notices/compiler-rt-credits.txt}}
+    </details>
+
+    <h2 id="art">Images and fonts · <span lang="zh-CN">图像与字体</span></h2>
+    <details id="noto">
+      <summary>Noto Sans · Noto Sans SC · SIL OFL 1.1</summary>
+      <p>The engine embeds Regular and Bold subsets of <a href="https://github.com/notofonts/noto-fonts/tree/b7086582d72f537474b61285a81e0d30a250bcfa/hinted/NotoSans">Noto Sans</a> 2.001. <span lang="zh-CN">引擎内嵌常规与粗体字形子集。</span></p>
+      {{notice:engine/data/font/OFL}}
+      <p>Chinese constellation names use simplified <a href="https://www.wikidata.org/wiki/Wikidata:Licensing">Wikidata labels (CC0)</a> in a Noto Sans SC subset. <span lang="zh-CN">中文星空标签使用 Noto Sans SC 子集。</span></p>
+      {{notice:site/fonts/NotoSansSC-OFL.txt}}
+    </details>
+    <p>Wordmark outlines / <span lang="zh-CN">应用名称轮廓字</span> · <a href="https://github.com/google/fonts/blob/main/ofl/oswald/OFL.txt">Oswald</a> · <a href="https://github.com/google/fonts/blob/main/ofl/zcoolqingkehuangyou/OFL.txt">ZCOOL QingKe HuangYou</a></p>
+    <p><a href="https://github.com/Stellarium/stellarium-web-engine/tree/e7ed3c82f3deefc22fc9ad830c0b03f18cfb7c10/apps/test-skydata">Stellarium Web Engine sky assets</a> · <a href="https://github.com/Stellarium/stellarium-web-engine/tree/e7ed3c82f3deefc22fc9ad830c0b03f18cfb7c10/data">Engine artwork</a></p>
+    <p>Moon / <span lang="zh-CN">月球</span> · <a href="https://github.com/Stellarium/stellarium-web-engine/blob/e7ed3c82f3deefc22fc9ad830c0b03f18cfb7c10/apps/test-skydata/surveys/sso/moon/properties">Oleg Pluton (Helleformer)</a>, from NASA public-domain data. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The simulator retains the 12 February 2019 HiPS conversion unchanged.</p>
+    <p>Ponta da Piedade, Lagos / <span lang="zh-CN">佩达德角</span> · © 2006 Johan, GPL v2 or later. <a href="skydata/landscapes/atlantic-cliffs/source.zip">Original archive / <span lang="zh-CN">原始文件</span></a>. Reprojected, corrected opacity and cropped preview on 10 December 2026. Generated surface map and separate coverage mask from the tiles, 19–20 December 2026.</p>
+    <details id="gpl">
+      <summary>GNU GPL v2 · Guéreins and Ponta da Piedade, Lagos / <span lang="zh-CN">盖兰与海崖</span></summary>
+      {{notice:site/skydata/landscapes/atlantic-cliffs/GPL-2.0.txt}}
+    </details>
+    <p>Stará Lesná / <span lang="zh-CN">高塔特拉山</span> · © 2022 Ľubomír Hambálek. The <a href="https://github.com/Stellarium/stellarium-data/releases/download/landscapes/stara_lesna.zip">source archive</a> lists <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> in info.json and readme.txt and <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> in the English description and badge. We use the latter for the reprojected tiles, cropped preview, surface map, profile and coverage mask (December 2026).</p>
+    <p lang="zh-CN">高塔特拉山原始压缩包的许可说明不一致。元数据及说明文件标为 CC BY 4.0，英文简介和徽标标为 CC BY-SA 4.0。本应用采用后者发布重投影图像、预览图、地表贴图、地形剖面及遮挡掩膜。</p>
+    <p>Milky Way / <span lang="zh-CN">银河</span> · The dithered fallback and five-level contours adapt the full-sky panorama by Axel Mellinger, University of Potsdam. <a href="https://github.com/Stellarium/stellarium/blob/v0.18.3/CREDITS.md#L311-L317">Image credit and permission</a></p>
+    <p>Guéreins / <span lang="zh-CN">盖兰</span> · Fabien Chéreau and Stellarium, <a href="https://github.com/Stellarium/stellarium/blob/v0.18.3/CREDITS.md#L265-L269">GPL v2 or later</a>. <a href="skydata/landscapes/guereins/source.zip">Original panels / <span lang="zh-CN">原始图块</span></a>. Levelled, colour corrected and reprojected the eight side panels and ground, generated preview, visibility mask and material map on 20 December 2026. <a href="credits.html#sky-data">Additional image credits</a> · <a href="credits.zh-CN.html#sky-data" lang="zh-CN">其他图像致谢</a></p>
+
+    <h2 id="science">Scientific data · <span lang="zh-CN">科学数据</span></h2>
+    <h3>Hipparcos · Gaia</h3>
+    <p>Credit: ESA (Hipparcos). Credit: ESA, Gaia DPAC. The European Space Agency’s <a href="https://doi.org/10.1051/0004-6361/201629272">Gaia mission</a> supplied data processed by the <a href="https://www.cosmos.esa.int/web/gaia/dpac/consortium">Data Processing and Analysis Consortium</a>, funded by national institutions, particularly those participating in the Gaia Multilateral Agreement.</p>
+    <p>Bright stars · Credit: ESA. We selected 15,527 numeric records from the <a href="https://heasarc.gsfc.nasa.gov/w3browse/all/hipparcos.html">Hipparcos Catalogue via NASA HEASARC</a> (ESA, 1997, SP-1200), reduced field precision, converted units, and generated the indexed star catalog on 20 December 2026. We updated the B−V of HIP 27989 (Betelgeuse) from 1.50 to 1.78 using <a href="https://doi.org/10.1093/mnras/stac1969">Neuhäuser et al., Table 2</a>. On 20 December 2026 we calculated two Galactic light fields from the Hipparcos Catalogue and direct <a href="https://gea.esac.esa.int/archive/">ESA archive</a> queries of <a href="https://doi.org/10.1051/0004-6361/202243940">Gaia DR3</a>.</p>
+    <p><a href="https://www.cosmos.esa.int/web/hipparcos/catalogues">Hipparcos</a> · <a href="https://www.cosmos.esa.int/web/gaia-users/license">Gaia</a> · <a href="https://www.cosmos.esa.int/web/esdc/terms-and-conditions">ESA archive terms</a> · <a href="https://creativecommons.org/licenses/by-nc/3.0/igo/">CC BY-NC 3.0 IGO / <span lang="zh-CN">署名、非商业性使用</span></a></p>
+    <p lang="zh-CN">亮星数据改编自 ESA 依巴谷星表，银河和照明场由 Gaia DR3 与依巴谷星表计算得出。ESA 资料的非商业性使用条件适用于这些数据。软件和数据分别授权。</p>
+    <h3>CDS · Strasbourg, France / <span lang="zh-CN">法国斯特拉斯堡天文数据中心</span></h3>
+    <p>CDS/VizieR catalogue access service, Strasbourg, France. <a href="https://cds.unistra.fr/legals/">CDS terms</a> · <a href="https://doi.org/10.26093/cds/vizier.35800067">Vojáček et al. (2015), J/A+A/580/A67</a>. Meteor spectra use fitted line ratios. <span lang="zh-CN">流星谱线比值参考 CDS/VizieR 收录的观测资料拟合。</span></p>
+    <h3>International Commission on Illumination (CIE), Vienna / <span lang="zh-CN">国际照明委员会</span></h3>
+    <p>These datasets are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. We interpolate and integrate the visual response curves for colour and night vision and model atmospheric scattering of the lamp spectra. The same terms apply to adaptations of the datasets, including the generated meteor spectral weights. The simulation code has its own licence.</p>
+    <p lang="zh-CN">下列数据采用 CC BY-SA 4.0 许可。我们对视觉响应曲线进行插值和积分，并根据灯具光谱计算大气散射。数据改编沿用同一许可。</p>
+    <ul>
+      <li>CIE (2019). <a href="https://doi.org/10.25039/CIE.DS.xvudnb9b">Colour-matching functions of CIE 1931 standard colorimetric observer</a></li>
+      <li>CIE (2019). <a href="https://doi.org/10.25039/CIE.DS.gr6w4b5g">CIE spectral luminous efficiency for scotopic vision</a></li>
+      <li>CIE (2018). <a href="https://doi.org/10.25039/CIE.DS.vgssnyfg">Relative spectral power distributions of illuminants representing typical LED lamps</a></li>
+      <li>CIE (2018). <a href="https://doi.org/10.25039/CIE.DS.f6rvvnev">Relative spectral power distributions of high pressure discharge lamp illuminants</a></li>
+    </ul>
+    <h3>Maps and constellations · <span lang="zh-CN">地图与星座</span></h3>
+    <p>Coastlines and city search use <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth v5.1.2</a> (public domain). The <a href="skydata/skycultures/western/description.md">Western figures</a> adapt the Stellarium team’s <a href="https://github.com/Stellarium/stellarium/tree/d6d1471658a888a8d1bdc7417a0b827085f58252/skycultures/modern">Modern sky culture</a>. Selected Latin names, converted lines to star pairs and extracted B1875 parallels for guide selection on 20 December 2026. Text and figure data © Stellarium team, adaptation under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    <p lang="zh-CN">星座名称和连线改编自 Stellarium 团队的现代星空文化，采用 CC BY-SA 4.0 许可。改编保留名称和连线，并使用赤纬圈边界片段选择星座。</p>
+    <h3>Other model inputs · <span lang="zh-CN">其他模型数据</span></h3>
+    <p>ΔT · F. R. Stephenson, L. V. Morrison and C. Y. Hohenkerk (2016), <a href="https://doi.org/10.6084/m9.figshare.4290866.v1">ASCII Data Text Files from Measurement of the Earth’s rotation: 720 BC to AD 2015</a>. Table S15 converted into 54 C coefficient rows. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://doi.org/10.1098/rspa.2016.0404">Related paper</a>.</p>
+    <p>Ozone absorption for line and continuum bands calculated at 223 K from the University of Bremen’s <a href="https://www.iup.uni-bremen.de/UVSAT/data/xsection/">SCIAMACHY v4.1</a> (<a href="https://doi.org/10.5194/amt-6-3055-2013">Chehade et al., 2013</a>). Solar colour integrates the extraterrestrial <a href="https://github.com/pvlib/pvlib-python/blob/main/pvlib/data/ASTMG173.csv">ASTM G173 spectrum via pvlib</a>. Lunar colour uses a fitted spectral response based on <a href="https://www.usgs.gov/publications/spectral-irradiance-moon">Kieffer &amp; Stone (2005), Table 4</a>. The zodiacal dust profile is calibrated against <a href="https://aas.aanda.org/articles/aas/pdf/1998/01/ds1449.pdf#page=36">Leinert et al. (1998), Table 16</a>.</p>
+    <p>Airglow profiles integrate and transport <a href="https://doi.org/10.5281/zenodo.14064023">PALACE v1.0</a> by Stefan Noll, Carsten Schmidt, Patrick Hannawald, Wolfgang Kausch and Stefan Kimeswenger (2024), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Apply from the first paint, including the margins outside the sky and the
+   browser's top layer. Only designated scroll surfaces may pan vertically. */
+.viewer-page, .viewer-page body { overflow: hidden; }
+.viewer-page, .viewer-page body, .stage, .stage > canvas, .stage dialog, .stage dialog::backdrop {
+  touch-action: none; overscroll-behavior: none;
+}
+[data-touch-scroll] { touch-action: pan-y; overscroll-behavior: none; }
+/* WebKit can smart-zoom repeated taps on controls using manipulation.
+   Keep fixed actions tap-only. Rows still allow a drag to scroll the list. */
+.viewer-page :is(button:not([data-touch-row]), input, select, a.action-button) { touch-action: none; }
+.viewer-page {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.viewer-page :is(input:not([type="range"], [type="radio"]), textarea, [data-selectable]) {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}

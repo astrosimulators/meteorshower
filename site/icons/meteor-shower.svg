@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="meteor">
+      <stop stop-color="#70a99a" stop-opacity=".12"/>
+      <stop offset=".48" stop-color="#83bca9"/>
+      <stop offset=".85" stop-color="#c5e6d3"/>
+      <stop offset="1" stop-color="#fff6df"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#meteor)" transform="translate(16 92)">
+    <path transform="rotate(-68) translate(76 0)"
+      d="M-53 0C-33-1-14-2.8 0-5.9a5.9 5.9 0 1 1 0 11.8C-14 2.8-33 1-53 0Z"/>
+    <path transform="rotate(-34) translate(108 0)"
+      d="M-81 0C-56-1-28-4 0-8.3a8.3 8.3 0 1 1 0 16.6C-28 4-56 1-81 0Z"/>
+    <path transform="rotate(13) translate(87 0)"
+      d="M-42 0Q-21-1.2 0-4.9a4.9 4.9 0 1 1 0 9.8Q-21 1.2-42 0Z"/>
+  </g>
+</svg>

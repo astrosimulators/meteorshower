@@ -1,0 +1,38 @@
+name: Publish the viewer
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: emscripten-core/setup-emsdk@v15
+        with:
+          version: 4.0.22
+      - uses: actions/configure-pages@v6
+      - run: npm ci
+      - run: python3 tools/build_record.py
+      - name: Check committed page stamps before the rebuild refreshes them
+        run: python3 tools/package-site.py --stamp && git diff --exit-code -- site
+      - run: python3 tools/check.py --rebuild --browser release
+      - name: Verify rebuilt artifacts and stamps match the reviewed revision
+        run: git diff --exit-code -- engine site
+      - name: Package the web app and link the exact corresponding source
+        run: python3 tools/package-site.py --output dist --source-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v5
+        id: deployment
