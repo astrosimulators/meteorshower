@@ -1,23 +1,31 @@
 # Meteor Shower Simulator
 
-Start in the folder containing this file, [the viewer](site/app.js) and
-[the checks](tools/check.py). The app runs offline from bundled assets.
-Use the [user guide](README.md#run) for intended behavior.
+The [viewer](site/app.js) runs offline with bundled assets.
+See the [user guide](README.md#run).
 
 ## Before editing
 
-1. In Git, check `git status -sb` and `git rev-parse --show-toplevel`. Match
-   that root to the preview startup message. Use `--port 0` for an isolated
-   preview. Preserve unrelated edits, generated assets and comparison mounts.
-2. Pick the relevant row below. Read its guide and inspect the implementation,
+**Use a named task branch for all edits, including docs, generated files and
+commands that rewrite files.** Treat `main` and `master` as protected even
+without server enforcement. Use protected branches and detached HEAD for
+inspection only.
+
+1. Check `git rev-parse --show-toplevel`, `git remote -v`, `git status -sb` and
+   `git worktree list`. Preserve staged, unstaged and untracked work.
+   Leave unrelated edits in place. Use a separate worktree if needed.
+2. For new work, run `git fetch origin main` then
+   `git switch --no-track -c codex/task-name origin/main` with a descriptive
+   name. Use another base only by agreement. Resume only this task's
+   branch after checking its diff and upstream. State checkout, branch and
+   base before editing. If fetch fails or the target or base is unclear,
+   stop and report why.
+3. Follow the relevant routes below. Compare the guides with live code,
    callers and tests. Use the [ownership map](CONTRIBUTING.md#project-structure)
-   for changes crossing domains. When notes conflict, check the current
-   implementation and tests against the documented intent.
-3. Reproduce the issue or define the expected result and baseline. Record the
-   exact scene for visual changes. Address the cause in the owning layer.
-4. Check [generated files](CONTRIBUTING.md#generated-files) before editing data,
-   native code, shaders or HTML. The viewer and notices pages are generated. Edit
-   [the templates](site/entry/). Keep experiments outside site/.
+   across domains. Reproduce the issue or define a baseline and expected result.
+   Record exact scenes for visual changes. Fix the cause in the owning layer.
+4. Check [generated files](CONTRIBUTING.md#generated-files) before data, native,
+   shader or HTML edits. Edit viewer and notice [templates](site/entry/).
+   Keep experiments outside `site/`. Preserve unrelated assets and mounts.
 
 ## Task routes
 
@@ -53,22 +61,34 @@ Use the [user guide](README.md#run) for intended behavior.
 
 ## Verification and handoff
 
-Run commands from this root. See [verification](CONTRIBUTING.md#verifying-the-viewer)
-for prerequisites, side effects and manual acceptance. Combine the applicable checks.
+Combine the applicable [checks](tools/check.py) from this root. See
+[verification](CONTRIBUTING.md#verifying-the-viewer) for prerequisites and side effects.
 
-- Preview — `python3 tools/serve.py --port 0` on loopback. Open the printed URL.
-  After web edits run `python3 tools/package-site.py --stamp` and include the
-  updated tracked HTML. Packaging and core checks validate the import graph.
+- Preview — `python3 tools/serve.py --port 0` on loopback. Confirm the printed
+  root and open its URL. After web edits run `python3 tools/package-site.py --stamp`
+  and include updated tracked HTML.
 - Docs only — `python3 -B tools/check_docs.py`.
 - Core — `npm ci` once, then `python3 -B tools/check.py`.
-- For every route, add `--rebuild` after changing native inputs, including headers,
-  embedded GLSL or engine glue. Standalone Node tests use the existing WASM.
-- UI, WebGL or release — add `--browser ui`, `--browser webgl` or
-  `--browser release`. Use `--browser` for all three.
+- Add `--rebuild` after native changes, including headers, embedded GLSL or
+  engine glue. Standalone Node tests use existing WASM.
+- Add `--browser ui`, `--browser webgl` or `--browser release`, or `--browser` for all.
 - Full local pass — `python3 -B tools/check.py --rebuild --browser`.
 
-Update the owning document when behavior, data assumptions, commands or
-responsibilities change. Report what changed, checks run, environment and
-unverified cases. Separate emulation from physical-device measurements.
-If work pauses, leave the next action, evidence and remaining uncertainties
-with the task. Keep temporary logs and machine paths out of enduring guidance.
+Update the owning docs. Report changes, tests, environment and gaps. Separate
+emulation from device tests. For paused work, leave evidence and next steps.
+Keep logs and machine paths out of project guidance.
+
+## Pull requests
+
+- Before committing or pushing, recheck root, remote, branch and diff. When
+  authorized, push only the task branch and open a PR against its base.
+  Never commit or push directly to protected branches, delete them,
+  force-push or bypass review or CI.
+- Only the owner merges. Require an up-to-date branch, resolved review threads
+  and a passing [`check` job](.github/workflows/check.yml) for the latest PR
+  revision. No second reviewer is required. Report local edits, commits,
+  pushes, PR and CI status separately. Get approval before publishing or deploying.
+- When asked to clean up, fetch and verify the post-merge push check on
+  the exact merged commit. From clean `main`, run `git merge --ff-only origin/main`.
+  Use `git branch -d` only if `main` contains the task branch tip.
+  Preserve other worktrees.
